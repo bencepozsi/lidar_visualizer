@@ -1,7 +1,8 @@
 import { clear_canvas, print_dots, radarCanvas } from './lidar_canvas.js';
 import {quat_to_euler, rad_to_deg} from '../utils/quatmath.js'
 
-const socketAddress = "ws://127.0.0.1:8000/ws";
+const imusAddress = "ws://127.0.0.1:8001/serial";
+const lidarAddress = "ws://127.0.0.1:8000/lidar";
 const sensors = {'print': {}, 'chart': {}};
 const quaternions = {};
 
@@ -9,7 +10,8 @@ const dashboard = document.getElementById('dashboard');
 const stopstart = document.getElementById('stopstart');
 
 let running = false;
-let socket = null;
+let imusSocket = null;
+let lidarSocket = null;
 
 function initiate() {
     for (let i=0; i<=3; i++) {
@@ -71,10 +73,10 @@ function process_imu(data) {
     const sensor = data.sensor;
     const split = data.value.split(' ');
     const chartInstance = sensors['chart'][sensor];
-    const q = parseFloat(split[1]);
-    const x = parseFloat(split[3]);
-    const y = parseFloat(split[5]);
-    const z = parseFloat(split[7]);
+    const q = parseFloat(split[0]);
+    const x = parseFloat(split[1]);
+    const y = parseFloat(split[2]);
+    const z = parseFloat(split[3]);
 
     const now = new Date();
     const timeLabel = now.getHours() + ":" + 
@@ -110,40 +112,41 @@ function process_lidar(data) {
 }
 
 function websocket_process() {
-    socket.onmessage = (event) => {
+    imusSocket.onmessage = (event) => {
         const data = JSON.parse(event.data);
-        const type = data.type;
-        switch (type) {
-            case 'imu':
-                process_imu(data);
-                break;
-            case 'lidar':
-                process_lidar(data);
-                break;
-            default:
-                console.warn("Unknown type: " + type);
-                break;
-        }
-    };
+        process_imu(data);
+    }
 
-    socket.onopen = () => console.log("Connected to websocket server.");
+    lidarSocket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        process_lidar(data);
+    }
+
+    imusSocket.onopen = () => console.log("Connected to imus websocket server.");
+    lidarSocket.onopen = () => console.log("Connected to lidar websocket server.");
     
-    socket.onclose = () => {
-        console.log("Connection to websocket closed.");
+    lidarSocket.onclose = () => {
+        console.log("Connection to lidar websocket closed.");
+    };
+    imusSocket.onclose = () => {
+        console.log("Connection to imu websocket closed.");
     };
 }
 
 function onStopStartClick() {
     if (!running) {
-        socket = new WebSocket(socketAddress);
+        imusSocket = new WebSocket(imusAddress);
+        lidarSocket = new WebSocket(lidarAddress);
         websocket_process();
         
         stopstart.innerText = "Stop";
         running = true;
     } else {
-        if (socket) {
-            socket.close();
-            socket = null;
+        if (imusSocket || lidarSocket) {
+            imusSocket?.close();
+            lidarSocket?.close();
+            imusSocket = null;
+            lidarSocket = null;
         }
         
         stopstart.innerText = "Start";

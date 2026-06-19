@@ -15,6 +15,7 @@ let quatOffset = {
 }
 
 export let points = [];
+export let timeStamp = 0;
 
 // Add a temporary object to hold the raw target to avoid "double-applying" math
 const targetQuat = new THREE.Quaternion();
@@ -52,6 +53,7 @@ function process_imu(data) {
 
 function process_lidar(data) {
     points = data.points;
+    timeStamp += 1;
 }
 
 function process_glasses(data) {
@@ -80,7 +82,6 @@ export function websocket_lidar() {
 
 export function websocket_imus() {
     const imusAddress = "ws://127.0.0.1:8001/serial";
-    //const imusAddress = "ws://127.0.0.1:8000/imus";
     const imusSocket = new WebSocket(imusAddress);
 
     imusSocket.onmessage = (event) => {

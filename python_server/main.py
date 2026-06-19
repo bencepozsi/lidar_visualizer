@@ -29,8 +29,8 @@ async def read_lidar(port, websocket):
     urg = pyurg.UrgDevice()
 
     try:
-        await asyncio.sleep(0.5)
-        if not urg.connect(port, BAUD):
+        await asyncio.sleep(0.01)
+        if not urg.connect(port, BAUD, 0.01):
             print("LiDAR device could not connect")
             return
         else:
@@ -49,7 +49,7 @@ async def read_lidar(port, websocket):
                     "points": distances
                 }, ensure_ascii=False, escape_forward_slashes=False))
             
-            await asyncio.sleep(0.1)
+            await asyncio.sleep(0.01)
     except (WebSocketDisconnect, asyncio.CancelledError):
         print("LiDAR websocket shutting down...")
     except KeyboardInterrupt:
@@ -66,25 +66,6 @@ async def get():
 async def threed():
     return HTMLResponse(open("./pages/threed.html").read())
 
-@app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket):
-    await websocket.accept()
-    
-    tasks = [
-        asyncio.create_task(read_lidar(LIDAR_PORT, websocket))
-    ]
-    
-    try:
-        await asyncio.gather(*tasks)
-    except Exception as e:
-        print(f"Connection error: {e}")
-    finally:
-        for task in tasks:
-            if not task.done():
-                task.cancel()
-        
-        await asyncio.gather(*tasks, return_exceptions=True)
-        print("All tasks cleaned up.")
 
 @app.websocket("/lidar")
 async def lidar_ws(websocket: WebSocket):

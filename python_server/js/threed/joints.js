@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { fadeShaderMaterial } from './fade_shader.js';
-import { points, quaternions } from './websocket.js';
+import { timeStamp, points, quaternions } from './websocket.js';
 
 const SENSORS = {
     WRIST: "#1",
@@ -8,8 +8,12 @@ const SENSORS = {
 }
 
 let currentPointIndex = 0;
+let currentTime = 0;
 
 export function process_frame(cloud, wrist, elbow, sinLUT, cosLUT, MAX_POINTS) {
+    if (currentTime == timeStamp) return; 
+
+    currentTime = timeStamp;
     fadeShaderMaterial.uniforms.uTime.value = performance.now() / 1000;
     if (elbow && wrist && quaternions[SENSORS.ELBOW] && quaternions[SENSORS.WRIST]) {
         elbow.quaternion.copy(quaternions[SENSORS.ELBOW]);
