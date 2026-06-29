@@ -4,23 +4,61 @@ import { timeStamp, points, quaternions } from './websocket.js';
 
 const SENSORS = {
     WRIST: "#1",
-    ELBOW: "#0"
+    ELBOW: "#0",
+    SHOULDER: "#3"
 }
 
 let currentPointIndex = 0;
 let currentTime = 0;
 
-export function process_frame(cloud, wrist, elbow, sinLUT, cosLUT, MAX_POINTS) {
+let cachedCloud = null;
+let cachedMaxPoints = 0;
+
+window.addEventListener('keydown', (e) => {
+    const key = e.key.toLowerCase();
+
+    if (key === 'c') {
+        if (cachedCloud && cachedMaxPoints > 0) {
+            const posAttr = cachedCloud.geometry.attributes.position;
+            const timeAttr = cachedCloud.geometry.attributes.aTimestamp;
+
+            if (posAttr && timeAttr) {
+                posAttr.array.fill(0);
+                timeAttr.array.fill(-99999); 
+
+                posAttr.updateRange = { offset: 0, count: -1 };
+                timeAttr.updateRange = { offset: 0, count: -1 };
+                posAttr.needsUpdate = true;
+                timeAttr.needsUpdate = true;
+            }
+
+            currentPointIndex = 0;
+            console.log("Point cloud cleared.");
+        }
+    }
+});
+
+let transformed = false;
+
+export function process_frame(cloud, wrist, elbow, shoulder, sinLUT, cosLUT, MAX_POINTS) {
     if (currentTime == timeStamp) return; 
+
+    cachedCloud = cloud;
+    cachedMaxPoints = MAX_POINTS;
 
     currentTime = timeStamp;
     fadeShaderMaterial.uniforms.uTime.value = performance.now() / 1000;
-    if (elbow && wrist && quaternions[SENSORS.ELBOW] && quaternions[SENSORS.WRIST]) {
-        elbow.quaternion.copy(quaternions[SENSORS.ELBOW]);
-        const relWristQuat = quaternions[SENSORS.ELBOW].clone().invert().multiply(quaternions[SENSORS.WRIST]);
-        wrist.quaternion.copy(relWristQuat);
+    if (elbow && wrist && shoulder && quaternions[SENSORS.ELBOW] && quaternions[SENSORS.WRIST] && quaternions[SENSORS.SHOULDER]) {
+        const shoulderQuat = quaternions[SENSORS.SHOULDER];
+        shoulder.quaternion.copy(shoulderQuat);
 
-        wrist.updateMatrixWorld(true);
+        const elbowQuat = shoulderQuat.clone().invert().multiply(quaternions[SENSORS.ELBOW]);
+        elbow.quaternion.copy(elbowQuat);
+
+        const wristQuat = quaternions[SENSORS.ELBOW].clone().invert().multiply(quaternions[SENSORS.WRIST]);
+        wrist.quaternion.copy(wristQuat);
+
+        shoulder.updateMatrixWorld(true);
     }
 
     const posAttr = cloud.geometry.attributes.position

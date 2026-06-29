@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { LIDAR_POINT_COUNT, STEP_DEGREE } from '../utils/constants.js';
 
 let scene, camera, renderer;
-let cloud, wrist, elbow;
+let cloud, wrist, elbow, shoulder;
 let controls;
 const cameraRig = new THREE.Group();
 const cosLUT = [];
@@ -14,12 +14,13 @@ const sinLUT = [];
 
 // Constants
 const FOREARM_LENGTH = 0.5; // Metres
+const ARM_LENGTH = 0.5;
 const MAX_SCANS = 5000;
 const POINTS_PER_SCAN = 682;
 const MAX_POINTS = MAX_SCANS * POINTS_PER_SCAN;
 const CAMERA_SMOOTHING = 0.1;
 
-const CAMERA_LOOK = {x: FOREARM_LENGTH*10, y: 0.1, z: -2};
+const CAMERA_LOOK = {x: ARM_LENGTH/FOREARM_LENGTH*10, y: 0.1, z: -2};
 const CAMERA_POSITION = {x: -0.15, y: 0.15, z: -0.15};
 
 function calculateLookupTable() {
@@ -33,7 +34,7 @@ function calculateLookupTable() {
 
 async function init() {
     // Initialize everything
-    [scene, camera, renderer, cloud, wrist, elbow] = SCENE.create_environment(MAX_POINTS, FOREARM_LENGTH, CAMERA_POSITION, CAMERA_LOOK);
+    [scene, camera, renderer, cloud, wrist, elbow, shoulder] = SCENE.create_environment(MAX_POINTS, FOREARM_LENGTH, ARM_LENGTH, CAMERA_POSITION, CAMERA_LOOK);
 
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -54,7 +55,7 @@ async function init() {
 
 // Animation function declaration
 function animate() {
-    process_frame(cloud, wrist, elbow, sinLUT, cosLUT, MAX_POINTS);
+    process_frame(cloud, wrist, elbow, shoulder, sinLUT, cosLUT, MAX_POINTS);
     camera.quaternion.slerp(glassesTargetQuat, CAMERA_SMOOTHING);
     renderer.render(scene, camera);
     requestAnimationFrame(() => animate(scene, camera, renderer, controls));
