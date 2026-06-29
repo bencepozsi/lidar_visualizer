@@ -20,7 +20,7 @@ pub fn run_glasses_loop(clients: ClientList, running: Arc<AtomicBool>) -> Result
     let mut calibration_samples = Vec::new();
     let mut gyro_bias = Vector3::zeros();
     let mut accel_bias = Vector3::zeros();
-    const CALIBRATION_SAMPLES: usize = 1000;
+    const CALIBRATION_SAMPLES: usize = 2000;
 
     let mut last_update = Instant::now();
     let alpha = 0.98;

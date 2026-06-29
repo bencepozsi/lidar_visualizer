@@ -14,6 +14,9 @@ let quatOffset = {
     "#3": null,
 }
 
+let offsetAngle = -63 * (Math.PI / 180.0);
+let shoulderOffset = new THREE.Quaternion(Math.sin(offsetAngle * 0.5), 0, 0, Math.cos(offsetAngle * 0.5));
+
 export let points = [];
 export let timeStamp = 0;
 
@@ -36,12 +39,19 @@ function process_imu(data) {
 
     if (quatOffset[sensor] == null) {
         quatOffset[sensor] = new THREE.Quaternion().copy(tempQuat).invert();
+
         // Initialize the actual quaternion so it doesn't start at zero
-        quaternions[sensor].copy(tempQuat).premultiply(quatOffset[sensor]);
+        quaternions[sensor].copy(tempQuat);
+
         return;
     }
 
     targetQuat.copy(tempQuat).premultiply(quatOffset[sensor]).normalize();
+
+    if (sensor === "#3") {
+        targetQuat.premultiply(shoulderOffset);
+        targetQuat.normalize();
+    }
 
     if (quaternions[sensor].dot(targetQuat) < 0) {
         targetQuat.set(-targetQuat.x, -targetQuat.y, -targetQuat.z, -targetQuat.w);
